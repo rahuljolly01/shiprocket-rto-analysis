@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RTO Loss Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Operations console: dense tabular data, severity encoded as colour, ink-on-paper neutrals
+   biased slightly warm toward the amber accent so the warning states read as part of the system. */
+:root{
+  --paper:#f7f5f1; --card:#fffefc; --ink:#1d1a16; --ink-2:#56504a; --ink-3:#8b847c;
+  --rule:#e2ddd4; --rule-2:#cfc8bc;
+  --accent:#b45309; --accent-soft:#fdf0e1;
+  --ok:#15803d; --ok-soft:#e8f3ec; --warn:#b45309; --crit:#a8301b; --crit-soft:#fbeae6;
+  --cod:#a8301b; --prepaid:#2b6a8f;
+  --display:"Archivo",system-ui,sans-serif; --body:"Source Sans 3",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#15130f; --card:#1e1b17; --ink:#f2efe9; --ink-2:#b4ada3; --ink-3:#847d73;
+  --rule:#2e2a24; --rule-2:#423c34;
+  --accent:#e8923a; --accent-soft:#2a2016;
+  --ok:#4ca96f; --ok-soft:#17261b; --warn:#e8923a; --crit:#e0765c; --crit-soft:#2a1813;
+  --cod:#e0765c; --prepaid:#6fa8c9;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --paper:#15130f; --card:#1e1b17; --ink:#f2efe9; --ink-2:#b4ada3; --ink-3:#847d73;
+  --rule:#2e2a24; --rule-2:#423c34;
+  --accent:#e8923a; --accent-soft:#2a2016;
+  --ok:#4ca96f; --ok-soft:#17261b; --warn:#e8923a; --crit:#e0765c; --crit-soft:#2a1813;
+  --cod:#e0765c; --prepaid:#6fa8c9;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+header.top{border-bottom:2px solid var(--ink);padding-bottom:16px;margin-bottom:8px}
+.eyebrow{font-family:var(--display);font-size:11px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent)}
+header.top h1{font-size:clamp(26px,4.4vw,38px);font-weight:700;margin:6px 0 8px}
+.sub{color:var(--ink-2);max-width:68ch}
+.simnote{display:flex;gap:10px;align-items:flex-start;margin:18px 0 0;padding:11px 14px;
+  background:var(--accent-soft);border-left:3px solid var(--accent);font-size:13.5px;color:var(--ink-2)}
+.simnote b{color:var(--ink);font-family:var(--display);font-weight:600}
+</style>
+<div class="wrap">
+<header class="top">
+  <div class="eyebrow">Product analytics case study &middot; Indian e-commerce logistics</div>
+  <h1>Where failed deliveries destroy value, and what it costs to stop them</h1>
+  <p class="sub">Shipment-level analysis of return-to-origin (RTO) loss across 180,000 COD and prepaid
+  shipments, April to September 2026. Built to answer one question: at what level of delivery
+  risk does a pre-dispatch intervention pay for itself?</p>
+</header>
+<div class="simnote">
+  <span>&#9888;</span>
+  <div><b>Simulated data.</b> Shiprocket publishes no shipment-level data and no public dataset of
+  Indian COD shipments exists, so this dataset is generated and calibrated to published benchmarks
+  (COD RTO 25&ndash;30%, prepaid 1.5&ndash;5.3%, first-attempt success 71.6%, COD share 60&ndash;65%).
+  The figures below demonstrate method and size an opportunity. They are not measurements of
+  Shiprocket's actual performance.</div>
+</div>
+</div>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:1px;
+  background:var(--rule);border:1px solid var(--rule);margin:26px 0 0}
+.kpi{background:var(--card);padding:15px 16px 14px}
+.kpi .lab{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.kpi .val{font-family:var(--display);font-size:30px;font-weight:700;line-height:1.1;margin:7px 0 3px}
+.kpi .note{font-size:12.5px;color:var(--ink-2)}
+.kpi.crit .val{color:var(--crit)} .kpi.ok .val{color:var(--ok)} .kpi.warn .val{color:var(--warn)}
+</style>
+<div class="wrap" style="padding-top:0;padding-bottom:0">
+<div class="kpis">
+  <div class="kpi crit"><div class="lab">COD RTO rate</div><div class="val num">29.3%</div>
+    <div class="note">of 114,053 COD shipments picked up</div></div>
+  <div class="kpi ok"><div class="lab">Prepaid RTO rate</div><div class="val num">3.8%</div>
+    <div class="note">7.7&times; lower than COD</div></div>
+  <div class="kpi warn"><div class="lab">Blended RTO</div><div class="val num">20.1%</div>
+    <div class="note">35,830 shipments returned</div></div>
+  <div class="kpi"><div class="lab">Direct cost</div><div class="val num">&#8377;89.1L</div>
+    <div class="note">six months, excludes CAC</div></div>
+  <div class="kpi"><div class="lab">GMV not realised</div><div class="val num">&#8377;4.42Cr</div>
+    <div class="note">21% of total GMV</div></div>
+</div>
+</div>
+
+<style>
+.sec{margin-top:40px}
+.sec>h2{font-size:19px;font-weight:600;padding-bottom:7px;border-bottom:1px solid var(--rule-2)}
+.sec>.lede{color:var(--ink-2);margin:10px 0 18px;max-width:72ch;font-size:14.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.panel{background:var(--card);border:1px solid var(--rule);padding:17px 18px}
+.panel h3{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--ink-3);margin-bottom:14px}
+.finding{margin-top:13px;padding-top:12px;border-top:1px dashed var(--rule-2);
+  font-size:13.5px;color:var(--ink-2)}
+.finding b{color:var(--ink)}
+@media(max-width:780px){.grid2{grid-template-columns:1fr}}
+</style>
+
+<div class="wrap">
+<section class="sec">
+  <h2>1. The funnel: value leaks at the second attempt, not the first</h2>
+  <p class="lede">Pickup is near-perfect and first-attempt delivery is in line with the industry
+  average. The loss is concentrated in what happens after a delivery attempt fails: only
+  29.3% of failed attempts are ever recovered.</p>
+  <div class="panel">
+    <h3>Delivery funnel, 180,000 shipments</h3>
+    <div id="funnel"></div>
+    <div class="finding"><b>Where to act.</b> 50,652 shipments raised a non-delivery report and
+    35,830 of those became returns. Recovering failed attempts is a narrow, late, low-yield
+    window. Preventing the first failure is the larger prize.</div>
+  </div>
+</section>
+
+<section class="sec">
+  <h2>2. Cash on delivery is the whole problem</h2>
+  <p class="lede">COD is not merely riskier at the doorstep. It is worse at every stage of
+  the funnel, and the gap widens as the shipment progresses.</p>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Funnel stage by payment mode</h3>
+      <div id="modeChart"></div>
+      <div class="finding"><b>The compounding gap.</b> COD starts 18.9 points behind on
+      first-attempt success and ends 59.8 points behind on recovery. A COD failure is both
+      more likely and much harder to rescue.</div>
+    </div>
+    <div class="panel">
+      <h3>COD RTO rate by category</h3>
+      <div id="catChart"></div>
+      <div class="finding"><b>Spread is wide.</b> Fashion COD returns at 42.0% against 13.2%
+      for packaged food &mdash; a 3.2&times; range. Any single platform-wide RTO target would be
+      meaningless across this spread.</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <h2>3. Why deliveries fail, and which failures are winnable</h2>
+  <p class="lede">Reason codes matter more than volume. The largest category of failure is
+  also the least recoverable, which caps how much any post-failure intervention can achieve.</p>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Failure reasons: volume against recovery rate</h3>
+      <div id="reasonChart"></div>
+      <div class="finding"><b>The ceiling.</b> Refusal at the door is 28.0% of all failures and
+      recovers only 10.1% of the time. These buyers have decided. No amount of courier
+      re-attempt logic changes that, which is why the intervention has to move earlier,
+      before dispatch.</div>
+    </div>
+    <div class="panel">
+      <h3>Recovery rate by seller response time</h3>
+      <div id="latencyChart"></div>
+      <div class="finding"><b>Speed helps, but modestly.</b> Responding within an hour recovers
+      37.4% against 24.1% at 12&ndash;24 hours. A real 13-point gain, but it only applies to the
+      29.3% of failures that are recoverable at all.</div>
+    </div>
+  </div>
+</section>
+</div>
+
+<style>
+.riskband{background:var(--card);border:1px solid var(--rule);padding:17px 18px;margin-top:22px}
+table.dt{width:100%;border-collapse:collapse;font-size:13.5px}
+table.dt th{font-family:var(--display);font-size:11px;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--ink-3);text-align:right;padding:0 9px 8px;
+  border-bottom:1px solid var(--rule-2)}
+table.dt th:first-child{text-align:left}
+table.dt td{padding:7px 9px;text-align:right;border-bottom:1px solid var(--rule)}
+table.dt td:first-child{text-align:left;font-weight:600}
+table.dt tr.hl td{background:var(--accent-soft)}
+.pill{display:inline-block;padding:2px 8px;border-radius:2px;font-size:11.5px;font-weight:600;
+  font-family:var(--display);letter-spacing:.03em}
+.pill.go{background:var(--ok-soft);color:var(--ok)} .pill.no{background:var(--crit-soft);color:var(--crit)}
+.scroller{overflow-x:auto}
+</style>
+
+<div class="wrap">
+<section class="sec">
+  <h2>4. A pre-dispatch risk score, and an honest look at what it adds</h2>
+  <p class="lede">A logistic model using only signals available before dispatch separates
+  shipments cleanly: AUC 0.82 on an unseen September, with strictly monotonic deciles.
+  The harder question is whether it beats the one-line rule it has to compete with.</p>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Actual RTO rate by predicted risk decile</h3>
+      <div id="decileChart"></div>
+      <div class="finding"><b>Clean separation.</b> The riskiest decile returns at 63.3%, the
+      safest at 0.8% &mdash; a 79&times; spread. The top three deciles hold 65.3% of all returns.</div>
+    </div>
+    <div class="panel">
+      <h3>Model against the trivial baseline</h3>
+      <div class="scroller"><table class="dt">
+        <thead><tr><th>Targeting rule</th><th>Volume<br>touched</th><th>Returns<br>reached</th><th>Precision</th></tr></thead>
+        <tbody>
+          <tr><td>Target all COD</td><td class="num">64.2%</td><td class="num">93.3%</td><td class="num">33.1%</td></tr>
+          <tr><td>Model, top 6 deciles</td><td class="num">60.1%</td><td class="num">93.4%</td><td class="num">35.4%</td></tr>
+          <tr class="hl"><td>Model, top 4 deciles</td><td class="num">40.1%</td><td class="num">77.9%</td><td class="num">44.2%</td></tr>
+          <tr><td>Model, top 2 deciles</td><td class="num">20.1%</td><td class="num">48.9%</td><td class="num">55.3%</td></tr>
+        </tbody>
+      </table></div>
+      <div class="finding"><b>The uncomfortable result.</b> At broad depth the model barely beats
+      <code>WHERE payment_mode = 'COD'</code>: 93.4% of returns against 93.3%, for a 2.3-point
+      precision gain. The model earns its keep only where volume is expensive &mdash; a phone call
+      rather than a message. <b>For a cheap intervention, ship the SQL rule and skip the model.</b></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <h2>5. The economics, and the number nobody has measured</h2>
+  <p class="lede">A pre-dispatch confirmation costs about &#8377;2.49 per order at list price and
+  avoids a return worth about &#8377;249 in direct cost. That looks decisive until you account for
+  the orders it talks out of existence.</p>
+  <div class="riskband">
+    <h3 style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px">Net benefit by targeting depth &middot; one month, 29,321 shipments</h3>
+    <p style="font-size:13.5px;color:var(--ink-2);margin:0 0 14px;max-width:70ch">
+    Benefit = returns avoided &times; cost per return. Against it: the intervention fee, and
+    <b style="color:var(--ink)">cannibalisation</b> &mdash; buyers who would have accepted
+    delivery but cancel because the message handed them an easy exit.</p>
+    <div id="econChart"></div>
+  </div>
+  <div class="grid2" style="margin-top:22px">
+    <div class="panel">
+      <h3>Optimal depth by cannibalisation rate</h3>
+      <div class="scroller"><table class="dt">
+        <thead><tr><th>Cancellation<br>induced</th><th>Optimal<br>depth</th><th>Volume<br>touched</th><th>Net benefit</th></tr></thead>
+        <tbody>
+          <tr><td class="num">0.0%</td><td>Deciles 10&ndash;4</td><td class="num">70%</td><td class="num">&#8377;3.00L</td></tr>
+          <tr><td class="num">1.0%</td><td>Deciles 10&ndash;5</td><td class="num">60%</td><td class="num">&#8377;2.66L</td></tr>
+          <tr class="hl"><td class="num">3.0%</td><td>Deciles 10&ndash;6</td><td class="num">50%</td><td class="num">&#8377;2.10L</td></tr>
+          <tr><td class="num">5.0%</td><td>Deciles 10&ndash;7</td><td class="num">40%</td><td class="num">&#8377;1.67L</td></tr>
+          <tr><td class="num">8.0%</td><td>Deciles 10&ndash;8</td><td class="num">30%</td><td class="num">&#8377;1.22L</td></tr>
+        </tbody>
+      </table></div>
+      <div class="finding"><b>Robust decision, fragile dial.</b> The feature stays net positive
+      across the whole plausible range, so building it is safe. But optimal depth swings from
+      70% of volume to 30%, and net benefit falls 59%. Picking a depth in advance risks
+      leaving most of the value unclaimed.</div>
+    </div>
+    <div class="panel">
+      <h3>What the experiment has to establish</h3>
+      <table class="dt">
+        <tbody>
+          <tr><td>Population</td><td style="text-align:left">All COD &mdash; the rule as shipped</td></tr>
+          <tr><td>Primary metric</td><td style="text-align:left">RTO rate</td></tr>
+          <tr><td>Baseline</td><td style="text-align:left" class="num">33.1%</td></tr>
+          <tr><td>Effect sought</td><td style="text-align:left" class="num">25% relative cut</td></tr>
+          <tr><td>Primary sizing</td><td style="text-align:left" class="num">471 per arm</td></tr>
+          <tr class="hl"><td>Guardrail sizing</td><td style="text-align:left" class="num">861 per arm</td></tr>
+          <tr><td>Enrolment</td><td style="text-align:left">1 week, whole weeks only</td></tr>
+          <tr><td>Outcome maturation</td><td style="text-align:left" class="num">17 days (RTO p95)</td></tr>
+          <tr><td>Calendar time</td><td style="text-align:left"><b>~4 weeks</b></td></tr>
+        </tbody>
+      </table>
+      <div class="finding"><b>The guardrail governs the sample, not the headline.</b> Sizing on
+      the RTO effect alone needs 471 per arm and would reach significance while leaving
+      cancellation too imprecise to choose a depth. And enrolment is not duration: returns take
+      17 days to mature, so reading at the end of enrolment counts in-flight shipments as
+      successes and biases the result toward control.</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <h2>6. Recommendation</h2>
+  <p class="lede">Two tiers, because the analysis showed the cheap intervention needs no model
+  and the expensive one does.</p>
+  <div class="grid2">
+    <div class="panel" style="border-left:3px solid var(--ok)">
+      <h3>Tier 1 &middot; all COD, automated message</h3>
+      <p style="font-size:14px;margin:0 0 10px">One-tap WhatsApp confirmation of order and address
+      before dispatch, triggered on <code>payment_mode = 'COD'</code>. No model, no scoring
+      infrastructure, shippable immediately.</p>
+      <p style="font-size:13.5px;color:var(--ink-2);margin:0">Reaches 93.3% of returns at
+      &#8377;2.49 per order. Break-even at 13.6% risk against a 29.3% COD base rate.
+      Yields <b>&#8377;6.85</b> net per shipment against <b>&#8377;7.16</b> at the decile-6
+      optimum &mdash; the simple rule forgoes 4.3%, which is what removing a scoring
+      service from the request path costs. At a 20% gap the decision would reverse.</p>
+    </div>
+    <div class="panel" style="border-left:3px solid var(--accent)">
+      <h3>Tier 2 &middot; deciles 9&ndash;10, escalated contact</h3>
+      <p style="font-size:14px;margin:0 0 10px">For the top two risk deciles only: voice or IVR
+      confirmation, or an offer to convert to prepaid with a discount. Here the model's 55.3%
+      precision supports a contact costing several times &#8377;2.49, which would not clear the bar at Tier 1 depth.</p>
+      <p style="font-size:13.5px;color:var(--ink-2);margin:0">Covers 20% of volume and 48.9% of
+      returns. This tier is where the risk score actually earns its build cost.</p>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:22px;border-left:3px solid var(--crit)">
+    <h3>What would change this recommendation</h3>
+    <p style="font-size:14px;margin:0">If measured cannibalisation exceeds roughly 5%, narrow Tier 1
+    from all COD to deciles 7&ndash;10 and re-run the depth optimisation. If it exceeds 8%,
+    Tier 1 should be restricted to deciles 8&ndash;10 and the prepaid-conversion
+    incentive in Tier 2 becomes the better lever, because it removes the cash-at-the-door
+    decision rather than prompting it.</p>
+  </div>
+</section>
+</div>
+
+<style>
+footer.src{border-top:1px solid var(--rule-2);margin-top:44px;padding-top:16px;
+  font-size:12.5px;color:var(--ink-3)}
+footer.src b{color:var(--ink-2)}
+</style>
+<div class="wrap" style="padding-top:0">
+<footer class="src">
+  <b>Method.</b> 180,000 simulated shipments, 850 sellers, 72,000 buyers, 420 pincodes.
+  Outcomes drawn from logistic models over latent buyer intent, pincode serviceability, address
+  quality and seller operational maturity, then calibrated per category and payment mode to
+  published benchmark bands. Risk model: logistic regression on pre-dispatch features only,
+  three-way time-based split (train to 17 Aug, calibrate to 31 Aug, test September), AUC 0.8216
+  out-of-sample. Full pipeline is reproducible from a fixed seed.<br><br>
+  <b>Benchmark sources.</b> Qikink order data (416,887 shipments, 2026); GoKwik; ClickPost;
+  Razorpay COD guide; Redseer India logistics (Jan 2026); Shiprocket Q1 FY27 disclosures and
+  FY26 annual report; Shiprocket Engage list pricing.
+</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+(function(){
+  /* If the charting library is blocked, every figure below would render as a
+     silent empty box. Say so instead: the tables and the findings under each
+     chart carry the same numbers, so the page still reads. */
+  if (typeof Chart === 'undefined'){
+    ['funnel','modeChart','catChart','reasonChart','latencyChart','decileChart','econChart']
+      .forEach(function(id){
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = '<p style="margin:0;padding:22px 14px;border:1px dashed var(--rule-2);'
+          + 'color:var(--ink-3);font-size:13.5px;text-align:center">Chart library did not load. '
+          + 'The figures are stated in the note below.</p>';
+      });
+    return;
+  }
+  var css = getComputedStyle(document.documentElement);
+  function T(n){ return css.getPropertyValue(n).trim(); }
+  var INK = T('--ink'), INK2 = T('--ink-2'), RULE = T('--rule-2'),
+      COD = T('--cod'), PRE = T('--prepaid'), ACC = T('--accent'),
+      OK = T('--ok'), CRIT = T('--crit');
+
+  Chart.defaults.font.family = "'Source Sans 3', system-ui, sans-serif";
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = INK2;
+  Chart.defaults.animation = window.matchMedia('(prefers-reduced-motion:reduce)').matches ? false : {duration:420};
+
+  function mount(id, h){
+    var box = document.createElement('div');
+    box.style.position = 'relative'; box.style.height = h + 'px';
+    var c = document.createElement('canvas');
+    box.appendChild(c); document.getElementById(id).appendChild(box);
+    return c;
+  }
+  var pctAxis = {grid:{color:RULE,drawBorder:false}, ticks:{callback:function(v){return v+'%';}}};
+  var noGrid  = {grid:{display:false}};
+
+  /* 1. Funnel ------------------------------------------------------------- */
+  new Chart(mount('funnel',260),{type:'bar',
+    data:{labels:['Shipped','Picked up','Delivered\n1st attempt','Failed attempt\n(NDR)','Recovered','Returned\n(RTO)'],
+      datasets:[{data:[180000,178174,127522,50652,14822,35830],
+        backgroundColor:[INK,INK,OK,ACC,OK,CRIT],borderWidth:0,borderRadius:2}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:function(c){return c.parsed.y.toLocaleString('en-IN')+' shipments';}}}},
+      scales:{x:noGrid,y:{grid:{color:RULE,drawBorder:false},
+        ticks:{callback:function(v){return (v/1000)+'k';}}}}}});
+
+  /* 2a. Mode comparison --------------------------------------------------- */
+  new Chart(mount('modeChart',250),{type:'bar',
+    data:{labels:['1st attempt\nsuccess','Failure rate\n(NDR)','Recovery of\nfailures','Returned\n(RTO)'],
+      datasets:[
+        {label:'COD',    data:[64.8,35.2,16.9,29.3],backgroundColor:COD,borderWidth:0,borderRadius:2},
+        {label:'Prepaid',data:[83.7,16.3,76.7,3.8], backgroundColor:PRE,borderWidth:0,borderRadius:2}]},
+    options:{maintainAspectRatio:false,
+      plugins:{legend:{position:'top',align:'end',labels:{boxWidth:10,boxHeight:10,usePointStyle:true,pointStyle:'rect'}},
+        tooltip:{callbacks:{label:function(c){return c.dataset.label+': '+c.parsed.y+'%';}}}},
+      scales:{x:noGrid,y:Object.assign({beginAtZero:true,max:100},pctAxis)}}});
+
+  /* 2b. Category ---------------------------------------------------------- */
+  new Chart(mount('catChart',250),{type:'bar',
+    data:{labels:['Fashion','Footwear','Jewellery','Home','Fitness','Electronics','Beauty','FMCG'],
+      datasets:[
+        {label:'COD',    data:[42.0,37.1,32.0,28.0,23.9,20.2,16.9,13.2],backgroundColor:COD,borderWidth:0,borderRadius:2},
+        {label:'Prepaid',data:[5.5,5.5,4.1,3.4,3.1,2.5,2.6,1.5],       backgroundColor:PRE,borderWidth:0,borderRadius:2}]},
+    options:{maintainAspectRatio:false,
+      plugins:{legend:{position:'top',align:'end',labels:{boxWidth:10,boxHeight:10,usePointStyle:true,pointStyle:'rect'}},
+        tooltip:{callbacks:{label:function(c){return c.dataset.label+' RTO: '+c.parsed.y+'%';}}}},
+      scales:{x:noGrid,y:Object.assign({beginAtZero:true,max:45},pctAxis)}}});
+
+  /* 3a. Reasons: volume vs recovery --------------------------------------- */
+  new Chart(mount('reasonChart',250),{
+    data:{labels:['Refused','Unavailable','Reschedule','Bad address','COD not ready','Unreachable'],
+      datasets:[
+        {type:'bar',label:'Share of failures',data:[28.0,23.6,15.1,14.1,11.3,7.9],
+          backgroundColor:ACC,borderWidth:0,borderRadius:2,order:2,yAxisID:'y'},
+        {type:'line',label:'Recovery rate',data:[10.1,37.2,46.0,32.6,28.6,36.7],
+          borderColor:OK,backgroundColor:OK,borderWidth:2,pointRadius:4,
+          pointBackgroundColor:OK,tension:.25,order:1,yAxisID:'y'}]},
+    options:{maintainAspectRatio:false,
+      plugins:{legend:{position:'top',align:'end',labels:{boxWidth:10,boxHeight:10,usePointStyle:true}},
+        tooltip:{callbacks:{label:function(c){return c.dataset.label+': '+c.parsed.y+'%';}}}},
+      scales:{x:noGrid,y:Object.assign({beginAtZero:true,max:50},pctAxis)}}});
+
+  /* 3b. Latency ----------------------------------------------------------- */
+  new Chart(mount('latencyChart',250),{type:'bar',
+    data:{labels:['<1 hr','1–4 hr','4–12 hr','12–24 hr','24–48 hr'],
+      datasets:[{label:'Recovery rate',data:[37.4,32.6,27.4,24.1,24.6],
+        backgroundColor:[OK,OK,ACC,CRIT,CRIT],borderWidth:0,borderRadius:2}]},
+    options:{maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{
+          label:function(c){return 'Recovered: '+c.parsed.y+'%';},
+          afterLabel:function(c){return 'n = '+[2298,17059,26044,4966,285][c.dataIndex].toLocaleString('en-IN');}}}},
+      scales:{x:noGrid,y:Object.assign({beginAtZero:true,max:45},pctAxis)}}});
+
+  /* 4. Decile lift -------------------------------------------------------- */
+  new Chart(mount('decileChart',250),{type:'bar',
+    data:{labels:['10','9','8','7','6','5','4','3','2','1'],
+      datasets:[{label:'Actual RTO rate',data:[63.3,47.6,37.3,28.8,21.4,13.9,7.2,4.2,2.7,0.8],
+        backgroundColor:[CRIT,CRIT,COD,ACC,ACC,PRE,PRE,OK,OK,OK],borderWidth:0,borderRadius:2}]},
+    options:{maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        title:{display:true,text:'Riskiest decile at left · unseen September only',
+          color:INK2,font:{size:11.5,weight:'normal'},padding:{bottom:8}},
+        tooltip:{callbacks:{label:function(c){return 'Actual RTO: '+c.parsed.y+'%';}}}},
+      scales:{x:Object.assign({title:{display:true,text:'Risk decile',color:INK2,font:{size:11}}},noGrid),
+        y:Object.assign({beginAtZero:true,max:70},pctAxis)}}});
+
+  /* 5. Economics ---------------------------------------------------------- */
+  new Chart(mount('econChart',280),{
+    data:{labels:['10','10–9','10–8','10–7','10–6','10–5','10–4','10–3','10–2','All'],
+      datasets:[
+        {type:'bar',label:'Net benefit, ₹ thousand',
+          data:[92.3,149.8,184.5,203.2,210.0,207.2,195.9,177.4,154.0,132.6],
+          backgroundColor:function(c){return c.dataIndex===4?ACC:PRE;},
+          borderWidth:0,borderRadius:2}]},
+    options:{maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        title:{display:true,text:'Optimum: deciles 10–6, 50% of volume, ₹2.10L · shipped rule (all COD, 64%): ₹2.01L',
+          color:ACC,font:{size:12,weight:'600'},padding:{bottom:10}},
+        tooltip:{callbacks:{label:function(c){return '₹'+(c.parsed.y*1000).toLocaleString('en-IN')+' net';}}}},
+      scales:{x:Object.assign({title:{display:true,text:'Deciles targeted',color:INK2,font:{size:11}}},noGrid),
+        y:{beginAtZero:true,grid:{color:RULE,drawBorder:false},
+          title:{display:true,text:'₹ thousand per month',color:INK2,font:{size:11}},
+          ticks:{callback:function(v){return v;}}}}}});
+})();
+</script>
+</body>
+</html>
