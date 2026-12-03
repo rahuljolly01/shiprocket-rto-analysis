@@ -1,0 +1,53 @@
+COPY 420
+COPY 850
+COPY 72000
+COPY 180000
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+--- Row counts ---
+    tbl    | count  
+-----------+--------
+ pincodes  |    420
+ sellers   |    850
+ buyers    |  72000
+ shipments | 180000
+(4 rows)
+
+--- Check: every RTO has an NDR (expect 0) ---
+ violations 
+------------
+          0
+(1 row)
+
+--- Check: no NDR reason without an NDR (expect 0) ---
+ violations 
+------------
+          0
+(1 row)
+
+--- Check: delivered-first-attempt never has an NDR (expect 0) ---
+ violations 
+------------
+          0
+(1 row)
+
+--- Check: prior RTO count never exceeds prior orders (expect 0) ---
+ violations 
+------------
+          0
+(1 row)
+
+--- Check: RTO cost is zero for non-RTO shipments (expect 0) ---
+ violations 
+------------
+          0
+(1 row)
+
+--- Check: no orphan foreign keys (expect 0 each) ---
+ orphan_sellers | orphan_buyers | orphan_pincodes 
+----------------+---------------+-----------------
+              0 |             0 |               0
+(1 row)
+

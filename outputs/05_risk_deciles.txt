@@ -1,0 +1,45 @@
+
+=== 5.1 RTO rate and cost by risk decile (out-of-sample month only) ===
+ risk_decile | shipments | predicted_rto | actual_rto | lift  | cod_share | pct_of_all_rtos | rto_cost_inr 
+-------------+-----------+---------------+------------+-------+-----------+-----------------+--------------
+          10 | 2,884     | 60.4%         | 63.3%      | 2.78x | 100%      | 27.4%           | 471,975
+           9 | 3,016     | 41.8%         | 47.6%      | 2.09x | 100%      | 21.5%           | 363,423
+           8 | 2,929     | 31.4%         | 37.3%      | 1.64x | 99%       | 16.4%           | 274,718
+           7 | 2,919     | 23.6%         | 28.8%      | 1.26x | 98%       | 12.6%           | 208,788
+           6 | 2,932     | 17.1%         | 21.4%      | 0.94x | 94%       | 9.4%            | 151,989
+           5 | 2,941     | 11.5%         | 13.9%      | 0.61x | 81%       | 6.1%            | 95,486
+           4 | 2,934     | 7.0%          | 7.2%       | 0.32x | 50%       | 3.2%            | 47,186
+           3 | 2,920     | 3.9%          | 4.2%       | 0.19x | 18%       | 1.9%            | 27,410
+           2 | 2,949     | 2.0%          | 2.7%       | 0.12x | 2%        | 1.2%            | 17,112
+           1 | 2,897     | 0.8%          | 0.8%       | 0.03x | 0%        | 0.3%            | 4,324
+(10 rows)
+
+
+=== 5.2 Cumulative RTO capture, targeting from highest risk down ===
+    targeting_depth    |   deciles_included    | rtos_captured | rto_cost_captured 
+-----------------------+-----------------------+---------------+-------------------
+ Top 10% of shipments  | deciles 10 down to 10 | 27.4%         | 28.4%
+ Top 20% of shipments  | deciles 10 down to 9  | 48.9%         | 50.3%
+ Top 30% of shipments  | deciles 10 down to 8  | 65.3%         | 66.8%
+ Top 40% of shipments  | deciles 10 down to 7  | 77.9%         | 79.3%
+ Top 50% of shipments  | deciles 10 down to 6  | 87.3%         | 88.5%
+ Top 60% of shipments  | deciles 10 down to 5  | 93.4%         | 94.2%
+ Top 70% of shipments  | deciles 10 down to 4  | 96.6%         | 97.1%
+ Top 80% of shipments  | deciles 10 down to 3  | 98.5%         | 98.7%
+ Top 90% of shipments  | deciles 10 down to 2  | 99.7%         | 99.7%
+ Top 100% of shipments | deciles 10 down to 1  | 100.0%        | 100.0%
+(10 rows)
+
+
+=== 5.3 Model vs the simple "target all COD" rule ===
+         rule         | shipments_targeted | pct_of_volume | rtos_reached | pct_of_rtos_reached | precision_rto_rate 
+----------------------+--------------------+---------------+--------------+---------------------+--------------------
+ Target all COD       | 18,819             | 64.2%         | 6,227        | 93.3%               | 33.1%
+ Model: top 6 deciles | 17,621             | 60.1%         | 6,234        | 93.4%               | 35.4%
+ Model: top 4 deciles | 11,748             | 40.1%         | 5,196        | 77.9%               | 44.2%
+ Model: top 2 deciles | 5,900              | 20.1%         | 3,263        | 48.9%               | 55.3%
+(4 rows)
+
+
+Read the last column as precision. A rule that reaches the same share of
+RTOs while touching fewer shipments is cheaper to run and annoys fewer buyers.

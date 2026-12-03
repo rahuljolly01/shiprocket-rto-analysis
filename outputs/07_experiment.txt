@@ -1,0 +1,105 @@
+==========================================================================
+EXPERIMENT DESIGN -- Tier 1 pre-dispatch intervention, all COD orders
+==========================================================================
+Eligible population        all COD orders (the Tier 1 rule as shipped)
+Baseline RTO rate          33.1%
+Eligible shipments per day 627  (in this simulated dataset)
+Mean order value           Rs 1,172
+RTO closure lag            median 11 d, p95 17 d, max 30 d  (n=35,830)
+
+--------------------------------------------------------------------------
+PRIMARY METRIC: RTO rate (lower is better)
+--------------------------------------------------------------------------
+ rel. cut  treat rate  abs. change   n per arm  days (50/50)
+     10%      29.78%       3.31%pp       3,090           9.9
+     15%      28.13%       4.96%pp       1,353           4.3
+     20%      26.47%       6.62%pp         749           2.4
+     25%      24.82%       8.27%pp         471           1.5
+     35%      21.51%      11.58%pp         232           0.7
+
+--------------------------------------------------------------------------
+GUARDRAIL METRIC: pre-dispatch cancellation among would-deliver orders
+--------------------------------------------------------------------------
+Control arm has no confirmation step, so assume a 0.5% background rate.
+ detect k of   n per arm  days (50/50)  note
+        1.0%       4,673          14.9  
+        2.0%         861           2.7  
+        3.0%         431           1.4  
+        5.0%         207           0.7  <- economics break near here
+        8.0%         113           0.4  
+
+--------------------------------------------------------------------------
+GUARDRAIL SIZED FOR PRECISION (95% CI half-width on k, assuming k ~ 2%)
+--------------------------------------------------------------------------
+ CI half-width   n per arm  days (50/50)  decision value
+         3.0%          84           0.3  too wide to choose a depth
+         2.0%         189           0.6  still spans two depth choices
+         1.0%         753           2.4  enough to pick a depth
+         0.5%       3,012           9.6  more precision than the decision needs
+
+==========================================================================
+SIZING DECISION
+==========================================================================
+Primary   (power to detect a 25% relative cut in RTO):        471 per arm
+Guardrail (power to detect k of 2.0% vs 0.5%):                861 per arm
+Guardrail (precision: 95% CI on k to within 1.0pp):           753 per arm
+--------------------------------------------------------------------------
+Binding requirement:                                          861 per arm
+  governed by: GUARDRAIL POWER
+  total shipments enrolled: 1,722
+
+Duration, which is NOT the same as the enrolment period:
+  enrolment at 627 eligible shipments/day     2.7 days  -> round up to 1 whole week(s)
+  outcome maturation (RTO p95 closure lag)         17 days   median 11 d
+  TOTAL calendar time before a clean read       ~4 weeks
+
+Three things this sizing makes explicit, each of which is a common way these
+tests go wrong:
+
+1. The GUARDRAIL governs the sample size, not the primary metric. Sizing on the
+   RTO effect alone would call for ~471 shipments per arm, reach significance
+   on the headline number, and still leave the cancellation rate too imprecise
+   to choose a targeting depth.
+
+2. Enrolment is short but the test is not. RTO outcomes mature over roughly
+   two and a half weeks (median 11 days, p95 17). Reading results at the
+   end of enrolment would count
+   in-flight shipments as non-RTO and understate the RTO rate in both arms --
+   biased toward the control arm, because the treatment arm's recovered orders
+   close sooner. Wait for the enrolled cohort to close, and analyse a fixed
+   cohort rather than a rolling window.
+
+3. Run whole weeks. Delivery behaviour differs across weekdays and weekends, so
+   an arm that ends mid-week carries that imbalance into the result.
+==========================================================================
+THE SHIPPED RULE VERSUS THE THEORETICAL OPTIMUM
+==========================================================================
+rule                                 volume  net / shipment
+Tier 1 as shipped: all COD            64.2%           6.85
+Optimum: risk deciles 6-10            50.1%           7.16
+
+Shipping the simple COD rule forgoes 4.3% of the available net benefit.
+That is the price of keeping a model out of the request path: no scoring
+service to build, serve, monitor or recalibrate, and a rule any engineer can
+read. At this gap the simplicity is worth more than the residual, which is why
+the recommendation ships the COD rule rather than the decile cut. Had the gap
+been 20% rather than this, the decision would go the other way.
+
+==========================================================================
+SCALED BUSINESS CASE  (illustrative -- see the caveat below)
+==========================================================================
+Net seller saving per shipment on platform      Rs       6.85
+Share of shipments touched                               64%
+Platform transactions, TTM (disclosed)           216,000,000
+--------------------------------------------------------------------------
+Annual seller saving across the platform        Rs       148 crore
+Annual platform fee revenue at Rs 2.49/order    Rs        35 crore
+
+CAVEAT, and it is a real one
+This scale-up assumes the simulated category, payment and tier mix matches
+Shiprocket's actual book. It does not, and cannot be checked from outside.
+Treat the per-shipment figure of Rs 6.85 as the result and the crore figures
+as an order-of-magnitude illustration only. Against FY26 revenue of about
+Rs 2,024 crore, the fee line would sit in the low single digits as a percentage
+of revenue -- material, and in the emerging-business segment that grew ~70%
+year on year, but not transformative on its own.

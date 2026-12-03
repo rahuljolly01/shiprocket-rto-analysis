@@ -1,0 +1,116 @@
+
+=== 4.1 RTO rate by category and payment mode ===
+        category         | cod_shipments | cod_rto | prepaid_rto | avg_order_value | direct_rto_cost 
+-------------------------+---------------+---------+-------------+-----------------+-----------------
+ Fashion & Apparel       | 34,749        | 42.0%   | 5.5%        | 1,101           | 3,827,321
+ Footwear                | 11,721        | 37.1%   | 5.5%        | 1,400           | 1,201,629
+ Jewellery & Imitation   | 6,480         | 32.0%   | 4.1%        | 848             | 523,854
+ Home & Furnishings      | 8,923         | 28.0%   | 3.4%        | 1,650           | 709,064
+ Fitness & Sports        | 15,777        | 23.9%   | 3.1%        | 1,903           | 1,118,637
+ Electronics Accessories | 13,678        | 20.2%   | 2.5%        | 952             | 711,640
+ Beauty & Personal Care  | 8,788         | 16.9%   | 2.6%        | 747             | 373,903
+ FMCG / Packaged Food    | 13,937        | 13.2%   | 1.5%        | 523             | 440,696
+(8 rows)
+
+
+=== 4.2 RTO rate by city tier (COD only) ===
+ city_tier | cod_shipments | share_of_cod | rto_rate | first_attempt_success 
+-----------+---------------+--------------+----------+-----------------------
+ Tier 1    | 38,726        | 34.0%        | 22.0%    | 72.9%
+ Tier 2    | 40,673        | 35.7%        | 31.1%    | 62.7%
+ Tier 3    | 34,654        | 30.4%        | 35.2%    | 58.1%
+(3 rows)
+
+
+=== 4.3 RTO rate by order value band (COD only) ===
+    value_band     | cod_shipments | rto_rate | avg_cost_per_rto | total_direct_cost 
+-------------------+---------------+----------+------------------+-------------------
+ 1. Under Rs 500   | 14,861        | 19.4%    | 219              | 631,227
+ 2. Rs 500-999     | 42,086        | 28.2%    | 232              | 2,756,417
+ 3. Rs 1,000-1,999 | 44,062        | 33.1%    | 257              | 3,741,102
+ 4. Rs 2,000-3,499 | 11,591        | 31.3%    | 300              | 1,089,183
+ 5. Rs 3,500+      | 1,453         | 29.7%    | 368              | 159,015
+(5 rows)
+
+
+=== 4.4 RTO rate by buyer prior-RTO history (COD only) ===
+          buyer_segment           | cod_shipments | share_of_cod | rto_rate | direct_rto_cost 
+----------------------------------+---------------+--------------+----------+-----------------
+ 0. First-time buyer (no history) | 19,983        | 17.5%        | 29.2%    | 1,467,001
+ 1. Has history, zero prior RTO   | 42,297        | 37.1%        | 22.9%    | 2,434,218
+ 2. 1 prior RTO                   | 28,926        | 25.4%        | 31.3%    | 2,268,365
+ 3. 2 prior RTOs                  | 12,140        | 10.6%        | 36.3%    | 1,101,345
+ 4. 3+ prior RTOs                 | 10,707        | 9.4%         | 41.4%    | 1,106,015
+(5 rows)
+
+
+=== 4.5 RTO rate by address completeness (COD only) ===
+     address_state      | cod_shipments | share_of_cod | rto_rate | address_ndr_rate 
+------------------------+---------------+--------------+----------+------------------
+ Address incomplete     | 12,208        | 10.7%        | 42.1%    | 15.2%
+ Address looks complete | 101,845       | 89.3%        | 27.7%    | 3.3%
+(2 rows)
+
+
+=== 4.6 Worst 15 pincodes by COD RTO rate (min 100 COD shipments) ===
+ pincode | city_tier | cod_shipments | rto_rate | direct_rto_cost 
+---------+-----------+---------------+----------+-----------------
+ 553,406 | Tier 2    | 143           | 54.5%    | 19,227
+ 354,530 | Tier 3    | 145           | 54.5%    | 21,379
+ 477,959 | Tier 3    | 137           | 54.0%    | 20,353
+ 538,054 | Tier 2    | 159           | 52.2%    | 20,627
+ 287,418 | Tier 3    | 186           | 50.0%    | 24,524
+ 307,040 | Tier 3    | 120           | 47.5%    | 15,450
+ 291,892 | Tier 3    | 110           | 47.3%    | 13,784
+ 436,677 | Tier 3    | 865           | 47.2%    | 108,701
+ 541,983 | Tier 2    | 356           | 46.9%    | 40,777
+ 147,334 | Tier 3    | 258           | 46.9%    | 32,512
+ 758,658 | Tier 3    | 152           | 44.1%    | 18,445
+ 815,297 | Tier 2    | 125           | 44.0%    | 13,427
+ 145,349 | Tier 2    | 463           | 43.8%    | 50,115
+ 850,240 | Tier 3    | 199           | 43.7%    | 23,243
+ 785,468 | Tier 3    | 550           | 43.5%    | 64,299
+(15 rows)
+
+
+=== 4.7 Concentration of RTO cost across pincodes ===
+ risk_decile | pincodes | cod_shipments | pct_of_volume | rto_rate | pct_of_rto_cost 
+-------------+----------+---------------+---------------+----------+-----------------
+           1 |       26 | 6,071         | 5.9%          | 45.4%    | 9.4%
+           2 |       26 | 12,211        | 11.8%         | 38.9%    | 16.1%
+           3 |       26 | 13,904        | 13.4%         | 35.9%    | 16.9%
+           4 |       25 | 14,548        | 14.0%         | 33.3%    | 15.6%
+           5 |       25 | 8,728         | 8.4%          | 31.0%    | 9.0%
+           6 |       25 | 6,954         | 6.7%          | 28.7%    | 6.6%
+           7 |       25 | 10,459        | 10.1%         | 24.8%    | 7.9%
+           8 |       25 | 8,423         | 8.1%          | 22.3%    | 6.0%
+           9 |       25 | 16,430        | 15.9%         | 19.6%    | 9.7%
+          10 |       25 | 5,841         | 5.6%          | 15.1%    | 2.6%
+(10 rows)
+
+
+=== 4.8 RTO by seller plan tier ===
+ plan_tier  | sellers | shipments | share_of_volume | cod_share | rto_rate | avg_ops_maturity | avg_ndr_response_hrs 
+------------+---------+-----------+-----------------+-----------+----------+------------------+----------------------
+ Enterprise | 40      | 87,792    | 49.3%           | 64.3%     | 20.3%    | 0.67             | 5.8
+ Growth     | 147     | 49,554    | 27.8%           | 63.7%     | 18.7%    | 0.63             | 6.1
+ Starter    | 663     | 40,828    | 22.9%           | 63.6%     | 21.5%    | 0.47             | 7.2
+(3 rows)
+
+
+=== 4.9 COD RTO rate by value band WITHIN category (confound control) ===
+        category         | <500 | 500-999 | 1k-2k | 2k+  | n_cod  
+-------------------------+------+---------+-------+------+--------
+ Beauty & Personal Care  | 14.9 | 17.2    | 18.3  | 22.4 | 8,788
+ Electronics Accessories | 18.6 | 19.5    | 21.5  | 23.9 | 13,678
+ FMCG / Packaged Food    | 12.9 | 13.5    | 14.2  | 12.5 | 13,937
+ Fashion & Apparel       | 40.1 | 40.5    | 43.7  | 43.3 | 34,749
+ Fitness & Sports        | 22.7 | 22.0    | 23.5  | 25.0 | 15,777
+ Footwear                | 31.4 | 34.4    | 37.7  | 39.4 | 11,721
+ Home & Furnishings      | 30.5 | 25.9    | 27.1  | 31.1 | 8,923
+ Jewellery & Imitation   | 29.5 | 32.3    | 33.1  | 32.5 | 6,480
+(8 rows)
+
+
+Read ACROSS each row: that is the order-value effect with category held fixed.
+Cells based on fewer than ~200 shipments are unstable; check n_cod before trusting.

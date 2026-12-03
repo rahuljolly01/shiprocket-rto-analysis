@@ -1,0 +1,57 @@
+
+=== 3.1 Delivery funnel, all shipments ===
+            stage             | shipments | pct_of_base |  base_label  
+------------------------------+-----------+-------------+--------------
+ 1. Orders shipped            | 180,000   | 100.0%      | of shipped
+ 2. Picked up by courier      | 178,174   | 99.0%       | of shipped
+ 3. Delivered on 1st attempt  | 127,522   | 71.6%       | of picked up
+ 4. NDR raised                | 50,652    | 28.4%       | of picked up
+ 5. NDR recovered to delivery | 14,822    | 29.3%       | of NDRs
+ 6. Returned to origin (RTO)  | 35,830    | 20.1%       | of picked up
+ 7. Delivered, total          | 142,344   | 79.9%       | of picked up
+(7 rows)
+
+
+=== 3.2 Funnel by payment mode ===
+ payment_mode | shipments | share_of_volume | first_attempt_success | ndr_rate | ndr_recovery_rate | rto_rate 
+--------------+-----------+-----------------+-----------------------+----------+-------------------+----------
+ COD          | 115,200   | 64.0%           | 64.8%                 | 35.2%    | 16.9%             | 29.3%
+ Prepaid      | 64,800    | 36.0%           | 83.7%                 | 16.3%    | 76.7%             | 3.8%
+(2 rows)
+
+
+=== 3.3 Cost of RTO, layered (6 months) ===
+           metric           |   value    |   unit    |                                            note                                            
+----------------------------+------------+-----------+--------------------------------------------------------------------------------------------
+ RTO shipments              | 35,830     | shipments | volume, not cost
+ Direct logistics cost      | 8,906,744  | INR       | wasted forward leg + reverse leg + packaging + handling + COD collection + working capital
+ Avg direct cost per RTO    | 249        | INR       | published Rs 300-850 figures include CAC, so are not comparable to this line
+ Wasted CAC at Rs 500/order | 17,915,000 | INR       | seller marketing spend; not controlled by the logistics platform
+ Fully loaded cost          | 26,821,744 | INR       | direct + CAC; this is the figure comparable to published benchmarks
+ GMV not realised           | 44,170,104 | INR       | order value that never converted to revenue
+ GMV not realised           | 21         | % of GMV  | share of total platform GMV lost to failed delivery
+(7 rows)
+
+
+=== 3.4 NDR reason mix and recovery rate by reason ===
+           ndr_reason            |  ndrs  | share_of_ndrs | recovery_rate | became_rto | avg_response_hrs | direct_cost_inr 
+---------------------------------+--------+---------------+---------------+------------+------------------+-----------------
+ Customer refused delivery       | 14,194 | 28.0%         | 10.1%         | 12,762     | 6.2              | 3,183,115
+ Customer unavailable            | 11,948 | 23.6%         | 37.2%         | 7,503      | 6.1              | 1,855,753
+ Address incomplete or not found | 7,150  | 14.1%         | 32.6%         | 4,820      | 6.5              | 1,184,569
+ Customer asked to reschedule    | 7,634  | 15.1%         | 46.0%         | 4,123      | 6.1              | 1,022,353
+ COD amount not ready            | 5,731  | 11.3%         | 28.6%         | 4,094      | 6.1              | 1,037,985
+ Phone unreachable               | 3,995  | 7.9%          | 36.7%         | 2,528      | 6.2              | 622,969
+(6 rows)
+
+
+=== 3.5 NDR recovery rate by seller response latency ===
+  response_bucket  |  ndrs  | recovery_rate | avg_order_value 
+-------------------+--------+---------------+-----------------
+ 1. Under 1 hour   | 2,298  | 37.4%         | 1,237
+ 2. 1 to 4 hours   | 17,059 | 32.6%         | 1,234
+ 3. 4 to 12 hours  | 26,044 | 27.4%         | 1,214
+ 4. 12 to 24 hours | 4,966  | 24.1%         | 1,185
+ 5. 24 to 48 hours | 285    | 24.6%         | 1,154
+(5 rows)
+

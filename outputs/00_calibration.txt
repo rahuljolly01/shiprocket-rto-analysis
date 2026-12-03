@@ -1,0 +1,62 @@
+==================================================================
+CALIBRATION CHECK  (simulated vs published benchmark)
+==================================================================
+Shipments                           180,000
+Sellers / buyers / pincodes    850 / 72,000 / 420
+Date range                     2026-04-01 to 2026-09-30
+------------------------------------------------------------------
+COD share of orders                  64.0%   target 60-65%
+COD RTO rate                         29.0%   target 25-30%
+Prepaid RTO rate                      3.8%   target 1.5-5.3%
+Blended RTO rate                     19.9%   see note below
+First-attempt success (FADSR)        71.6%   target 71.6%
+NDR rate (of picked up)              28.4%
+NDR resolution rate                  29.3%   target 30-40%
+Pickup failure rate                   1.0%
+------------------------------------------------------------------
+RTO shipments                        35,830
+Mean direct cost per RTO       Rs         249   excl. CAC
+  + wasted CAC at Rs 500       Rs         749   target band 300-850
+Total direct RTO cost          Rs   8,906,744
+GMV not realised               Rs  44,170,104
+Mean AOV                       Rs       1,145
+==================================================================
+
+Per-cell calibration feasibility:
+               category    mode  ndr_rate  target_rto  required_resolution status
+      Fashion & Apparel     COD     0.432       0.420                0.029     ok
+      Fashion & Apparel Prepaid     0.216       0.055                0.746     ok
+               Footwear     COD     0.415       0.370                0.108     ok
+               Footwear Prepaid     0.194       0.050                0.742     ok
+  Jewellery & Imitation     COD     0.387       0.320                0.174     ok
+  Jewellery & Imitation Prepaid     0.187       0.042                0.775     ok
+     Home & Furnishings     COD     0.368       0.280                0.239     ok
+     Home & Furnishings Prepaid     0.153       0.036                0.765     ok
+       Fitness & Sports     COD     0.330       0.240                0.274     ok
+       Fitness & Sports Prepaid     0.150       0.032                0.787     ok
+Electronics Accessories     COD     0.281       0.200                0.288     ok
+Electronics Accessories Prepaid     0.119       0.026                0.781     ok
+ Beauty & Personal Care     COD     0.296       0.170                0.425     ok
+ Beauty & Personal Care Prepaid     0.134       0.024                0.820     ok
+   FMCG / Packaged Food     COD     0.206       0.130                0.368     ok
+   FMCG / Packaged Food Prepaid     0.085       0.016                0.812     ok
+
+RTO rate by category, achieved vs target:
+               category  cod_actual  cod_target  prepaid_actual  prepaid_target
+      Fashion & Apparel       0.416       0.420           0.054           0.055
+               Footwear       0.368       0.370           0.054           0.050
+  Jewellery & Imitation       0.317       0.320           0.041           0.042
+     Home & Furnishings       0.277       0.280           0.033           0.036
+       Fitness & Sports       0.237       0.240           0.031           0.032
+Electronics Accessories       0.201       0.200           0.025           0.026
+ Beauty & Personal Care       0.166       0.170           0.026           0.024
+   FMCG / Packaged Food       0.131       0.130           0.015           0.016
+
+NOTE ON THE BLENDED RATE
+------------------------
+The blended rate above is an arithmetic consequence of the COD share and the
+two payment-mode rates, all of which sit inside their published bands. It lands
+slightly BELOW the commonly-cited 20-25% blended benchmark. That gap is real
+and not a calibration error: the aggregate blended figure circulating in the
+market implies either a higher COD share or a higher COD RTO rate than the
+component benchmarks support. This is discussed in the report.

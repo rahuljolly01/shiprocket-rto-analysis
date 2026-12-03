@@ -1,0 +1,98 @@
+Loaded 178,174 shipments (pickup failures excluded)
+Train      135,295  (2026-04-01 to 2026-08-17)  base RTO rate 19.6%
+Calibrate   13,558  (2026-08-18 to 2026-08-31)  base RTO rate 19.8%
+Test        29,321  (2026-09-01 to 2026-09-30)  base RTO rate 22.8%
+
+========================================================================
+MODEL PERFORMANCE
+========================================================================
+window                  AUC   Brier raw  Brier calib         n
+Train (Apr-17Aug)    0.8165      0.1241       0.1242   135,295
+Calib (18-31Aug)     0.8199      0.1247       0.1247    13,558
+Test  (Sep)          0.8216      0.1357       0.1353    29,321
+
+AUC is identical before and after calibration by construction: Platt scaling is
+monotonic, so it changes the probabilities, never the ranking.
+
+Calibration on the UNSEEN test month, raw vs calibrated:
+                n  pred_raw  pred_calibrated  actual  gap_raw_pp  gap_calib_pp
+p_bucket                                                                      
+(0.0, 0.05]  8525     0.022            0.022   0.024       0.217         0.265
+(0.05, 0.1]  3773     0.073            0.073   0.076       0.283         0.287
+(0.1, 0.2]   5359     0.148            0.150   0.185       3.782         3.592
+(0.2, 0.3]   4094     0.248            0.253   0.312       6.404         5.884
+(0.3, 0.4]   3046     0.347            0.356   0.405       5.735         4.886
+(0.4, 0.5]   2121     0.446            0.458   0.513       6.721         5.593
+(0.5, 1.0]   2403     0.612            0.625   0.660       4.756         3.421
+
+Mean absolute calibration gap:  raw 3.99pp  ->  calibrated 3.42pp
+
+------------------------------------------------------------------------
+BASE-RATE DRIFT ACROSS THE THREE WINDOWS
+------------------------------------------------------------------------
+             festive_share  base_rto
+1 train              0.000     0.196
+2 calibrate          0.000     0.198
+3 test               0.868     0.228
+
+The test month runs 87% festive; the calibration window runs
+0% festive. The calibrator therefore has no festive examples to learn
+from, which is why it closes only part of the gap (3.99pp -> 3.42pp) rather than
+all of it. Calibrating on pre-season data does not fix in-season drift.
+
+CONSEQUENCE FOR THE INTERVENTION RULE
+A rule written as "intervene when p_rto > X" will UNDER-trigger during the
+festive peak, which is precisely when RTO is most expensive. Two mitigations,
+both reflected in the recommendation:
+  1. Trigger on risk DECILE rank rather than on an absolute probability. The
+     decile ordering below is strictly monotonic on unseen data even though the
+     absolute probabilities drift, so rank is the robust signal.
+  2. Refit the calibrator weekly on the most recent closed shipments so the
+     in-season base rate is picked up as the season progresses.
+
+========================================================================
+RISK DECILE LIFT (test month)
+========================================================================
+             shipments  predicted_rto  actual_rto  rto_count  cod_share  avg_order_value  pct_of_all_rtos  cumulative_pct_of_rtos  lift_vs_base
+risk_decile                                                                                                                                    
+10                2932          0.602       0.632       1854      0.999         1281.637           27.792                  27.792         2.779
+9                 2932          0.417       0.475       1393      0.998         1262.828           20.881                  48.673         2.088
+8                 2932          0.315       0.375       1099      0.994         1255.202           16.474                  65.148         1.647
+7                 2932          0.237       0.288        845      0.975         1258.967           12.667                  77.814         1.267
+6                 2932          0.172       0.215        630      0.937         1179.197            9.444                  87.258         0.944
+5                 2932          0.116       0.140        410      0.811         1058.990            6.146                  93.404         0.615
+4                 2932          0.071       0.072        212      0.503         1025.165            3.178                  96.582         0.318
+3                 2932          0.039       0.043        126      0.180         1084.298            1.889                  98.471         0.189
+2                 2932          0.020       0.027         78      0.022         1142.293            1.169                  99.640         0.117
+1                 2933          0.008       0.008         24      0.000          912.126            0.360                 100.000         0.036
+
+========================================================================
+TOP 15 COEFFICIENTS (standardised numerics, so magnitudes are comparable)
+========================================================================
+                              feature  coefficient
+                    remainder__is_cod      +1.8867
+      cat__category_Fashion & Apparel      +1.3855
+               cat__category_Footwear      +1.1927
+  cat__category_Jewellery & Imitation      +0.9217
+     remainder__address_complete_flag      -0.7283
+     cat__category_Home & Furnishings      +0.6202
+       cat__category_Fitness & Sports      +0.4833
+    num__pincode_serviceability_index      +0.4161
+            num__buyer_prior_rto_rate      +0.3789
+        num__buyer_phone_reachability      -0.3438
+cat__category_Electronics Accessories      +0.3274
+                 num__cod_x_log_value      +0.2550
+   cat__category_FMCG / Packaged Food      -0.1727
+       num__seller_ops_maturity_score      -0.1625
+      cat__courier_partner_XpressBees      +0.1003
+
+Wrote 178,174 risk scores to table shipment_risk_scores
+  out-of-sample rows: 29,321
+
+LIMITATION TO CARRY INTO THE REPORT
+-----------------------------------
+Two features -- buyer_phone_reachability and pincode_serviceability_index --
+are clean latent values in this simulation. In production they would themselves
+be modelled estimates built from historical delivery outcomes, and therefore
+noisier. Real-world AUC should be expected to come in BELOW the figure above.
+The decile ordering is the robust part; the absolute AUC is not.
