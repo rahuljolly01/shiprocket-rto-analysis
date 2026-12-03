@@ -1,0 +1,7 @@
+# Generated data: rebuild with ./run_all.sh
+data/*.csv
+
+# Build intermediates
+docs/page-*.jpg
+__pycache__/
+*.pyc
